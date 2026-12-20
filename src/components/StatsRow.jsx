@@ -30,6 +30,7 @@ export default function StatsRow({ items, odo, activeFilter, onFilter, onOdoChan
       {card('unk',  '',       unk,  'Без история', { borderColor: 'var(--bord2)' })}
       <div className="scard s-acc" style={{ cursor: 'text', flexDirection: 'column', alignItems: 'flex-start', gap: '.1rem' }}>
         <input
+          aria-label="Текущ километраж"
           type="number"
           className="odo-card-inp"
           value={odo ?? ''}

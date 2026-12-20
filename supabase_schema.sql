@@ -1,6 +1,9 @@
 -- ============================================================
--- Volvo V70 Maintenance App — Supabase Schema
--- Run this ONCE in your Supabase project → SQL Editor
+-- Volvo V70 Maintenance App — Supabase Schema (LEGACY)
+-- The app no longer stores data in Supabase; this file is kept as the record
+-- of what was created there. After it, run
+-- supabase/migrations/001_lock_down_legacy_tables.sql, which removes the two
+-- open policies on car_shares below.
 -- ============================================================
 
 -- 1. Create the table
@@ -78,6 +81,6 @@ create policy "Authenticated insert"
 -- select cron.schedule('weekly-digest', '0 8 * * 1', $$
 --   select net.http_post(
 --     url := 'https://YOUR-PROJECT.supabase.co/functions/v1/weekly-digest',
---     headers := '{"Authorization": "Bearer YOUR-ANON-KEY"}'::jsonb
+--     headers := '{"Authorization": "Bearer YOUR-ANON-KEY", "x-digest-secret": "THE-VALUE-OF-DIGEST_SECRET"}'::jsonb
 --   );
 -- $$);

@@ -18,6 +18,7 @@ import DocumentModal from './components/DocumentModal.jsx'
 import ShareView from './components/ShareView.jsx'
 import CarGarage from './components/CarGarage.jsx'
 import EmailReminderToggle from './components/EmailReminderToggle.jsx'
+import { decodeShareHash, parseImport, sanitizeItems, sanitizePayload, sanitizeCarInfo, sanitizeServiceLog, sanitizeOdo } from './lib/sanitize'
 
 const KMY = 15000
 
@@ -42,15 +43,11 @@ function seedPayload() {
   }
 }
 
-// Decode a share payload from the URL hash (#share=<base64 utf-8 json>)
+// Decode a share payload from the URL hash (#share=<base64 utf-8 json>).
+// The link can be written by anyone, so only the fields the share screen
+// draws come through, each checked.
 function readShareFromHash() {
-  const m = (window.location.hash || '').match(/share=([^&]+)/)
-  if (!m) return null
-  try {
-    return JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))))
-  } catch {
-    return null
-  }
+  return decodeShareHash(window.location.hash)
 }
 
 export default function App() {
@@ -166,20 +163,24 @@ export default function App() {
   // Turn a stored v2 payload into live component state
   function hydrate(raw) {
     let garage, activeId
-    if (raw && raw.version === 2 && Array.isArray(raw.garage)) {
-      garage   = raw.garage
-      activeId = raw.activeCarId || raw.garage[0]?.id || 1
+    // Stored data is repaired before it is used: one malformed row used to
+    // throw during render on every later visit.
+    const clean = sanitizePayload(raw)
+    if (clean) {
+      raw      = clean
+      garage   = clean.garage
+      activeId = clean.activeCarId
     } else {
       // Defensive: wrap any legacy / unexpected shape into a single-car garage
-      const maintenanceRaw = Array.isArray(raw) ? raw : (raw?.maintenance || [])
+      const maintenanceRaw = sanitizeItems(Array.isArray(raw) ? raw : raw?.maintenance)
       garage = [{
         id:          1,
-        carInfo:     (raw && raw.carInfo) || { make: 'Volvo', model: 'V70', year: 2003 },
+        carInfo:     sanitizeCarInfo(raw?.carInfo) || { make: 'Volvo', model: 'V70', year: 2003 },
         maintenance: maintenanceRaw.length ? maintenanceRaw : JSON.parse(JSON.stringify(DEFAULTS)),
-        expenses:    raw?.expenses   || [],
-        serviceLog:  raw?.serviceLog || [],
-        documents:   raw?.documents  || [],
-        odo:         raw?.odo ?? null,
+        expenses:    Array.isArray(raw?.expenses)  ? raw.expenses.filter(e => e && typeof e === 'object') : [],
+        serviceLog:  sanitizeServiceLog(raw?.serviceLog),
+        documents:   Array.isArray(raw?.documents) ? raw.documents.filter(e => e && typeof e === 'object') : [],
+        odo:         sanitizeOdo(raw?.odo),
       }]
       activeId = 1
     }
@@ -483,15 +484,16 @@ export default function App() {
     const r = new FileReader()
     r.onload = ev => {
       try {
-        const d = JSON.parse(ev.target.result)
-        const arr = Array.isArray(d) ? d : (d?.items || null)
-        if (!arr?.length) { alert('Файлът не съдържа данни.'); return }
-        const newOdo = d.odo || null
-        updateItems(arr)
-        if (newOdo) updateOdo(newOdo)
+        // Only well-formed rows come in; a file of the wrong shape is refused
+        // instead of being saved and breaking the table.
+        const { items: arr, odo: newOdo } = parseImport(ev.target.result)
+        if (!arr.length) { alert('Файлът не съдържа данни.'); return }
+        setItems(arr)
+        if (newOdo) setOdo(newOdo)
+        scheduleSave(userId, arr, newOdo || odo)
         showToast(`✓ Импортирани ${arr.length} позиции`)
-      } catch (err) {
-        alert('Грешка: ' + err.message)
+      } catch {
+        alert('Файлът не е валиден JSON.')
       }
     }
     r.readAsText(file)
@@ -694,7 +696,9 @@ export default function App() {
     showToast('✓ Настройките са запазени')
   }
 
-  function handleCarGenerated(newItems, newCarInfo) {
+  function handleCarGenerated(rawItems, newCarInfo) {
+    const newItems = sanitizeItems(rawItems)
+    if (!newItems.length) { showToast('⚠️ Неуспешно генериране. Опитай отново.'); return }
     if (garageRef.current.length > 0 && garageRef.current.some(c => c.id !== activeCarId || c.carInfo)) {
       handleCarGeneratedMulti(newItems, newCarInfo)
     } else {

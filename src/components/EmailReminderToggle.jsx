@@ -22,6 +22,7 @@ export default function EmailReminderToggle({ enabled, email: initialEmail, onSa
           className="sync-input"
           type="email"
           placeholder="your@email.com"
+          aria-label="Имейл за напомняния"
           value={em}
           onChange={e => setEm(e.target.value)}
         />

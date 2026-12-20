@@ -58,8 +58,8 @@ export default function ServiceLogModal({ entry, onSave, onClose }) {
         <h2>{entry ? 'Редактирай запис' : 'Добави сервизен запис'}</h2>
 
         <div className="fg">
-          <label>Заглавие</label>
-          <input
+          <label htmlFor="servicelogmodal-f1">Заглавие</label>
+          <input id="servicelogmodal-f1"
             className="fi"
             type="text"
             value={form.title}
@@ -71,8 +71,8 @@ export default function ServiceLogModal({ entry, onSave, onClose }) {
 
         <div className="frow">
           <div className="fg">
-            <label>Дата</label>
-            <input
+            <label htmlFor="servicelogmodal-f2">Дата</label>
+            <input id="servicelogmodal-f2"
               className="fi"
               type="date"
               value={form.date}
@@ -80,8 +80,8 @@ export default function ServiceLogModal({ entry, onSave, onClose }) {
             />
           </div>
           <div className="fg">
-            <label>Пробег км</label>
-            <input
+            <label htmlFor="servicelogmodal-f3">Пробег км</label>
+            <input id="servicelogmodal-f3"
               className="fi"
               type="number"
               value={form.km}
@@ -93,8 +93,8 @@ export default function ServiceLogModal({ entry, onSave, onClose }) {
         </div>
 
         <div className="fg">
-          <label>Описание</label>
-          <textarea
+          <label htmlFor="servicelogmodal-f4">Описание</label>
+          <textarea id="servicelogmodal-f4"
             className="fi"
             rows={3}
             value={form.description}
@@ -104,8 +104,8 @@ export default function ServiceLogModal({ entry, onSave, onClose }) {
         </div>
 
         <div className="fg">
-          <label>Части / материали</label>
-          <input
+          <label htmlFor="servicelogmodal-f5">Части / материали</label>
+          <input id="servicelogmodal-f5"
             className="fi"
             type="text"
             value={form.parts}
@@ -116,8 +116,8 @@ export default function ServiceLogModal({ entry, onSave, onClose }) {
 
         <div className="frow">
           <div className="fg">
-            <label>Цена BGN</label>
-            <input
+            <label htmlFor="servicelogmodal-f6">Цена BGN</label>
+            <input id="servicelogmodal-f6"
               className="fi"
               type="number"
               value={form.costBgn}
@@ -128,8 +128,8 @@ export default function ServiceLogModal({ entry, onSave, onClose }) {
             />
           </div>
           <div className="fg">
-            <label>Майстор</label>
-            <input
+            <label htmlFor="servicelogmodal-f7">Майстор</label>
+            <input id="servicelogmodal-f7"
               className="fi"
               type="text"
               value={form.mechanic}

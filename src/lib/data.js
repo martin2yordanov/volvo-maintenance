@@ -49,18 +49,21 @@ export function calcNextDue(item, odo) {
   const KPD = KMY / 365
 
   let nextMs = null
-  if (item.lastDate && item.intervalYr) {
+  if (typeof item.lastDate === 'string' && item.lastDate && item.intervalYr) {
     const d = new Date(item.lastDate.length === 7 ? item.lastDate + '-01' : item.lastDate)
     d.setFullYear(d.getFullYear() + Math.floor(item.intervalYr))
     const rem = item.intervalYr % 1
     if (rem) d.setMonth(d.getMonth() + Math.round(rem * 12))
-    nextMs = d.getTime()
+    nextMs = Number.isNaN(d.getTime()) ? null : d.getTime()
   }
 
   const nextKm = (item.lastKm && item.intervalKm) ? item.lastKm + item.intervalKm : null
 
   const dDate = nextMs !== null ? Math.round((nextMs - nowMs) / 86400000) : null
-  const dKm   = (nextKm !== null && odo !== null) ? Math.round((nextKm - odo) / KPD) : null
+  // `odo` is undefined on a shared link without a mileage, and NaN here used
+  // to read as "in good order" for an item that was in fact overdue by date.
+  const hasOdo = typeof odo === 'number' && Number.isFinite(odo)
+  const dKm   = (nextKm !== null && hasOdo) ? Math.round((nextKm - odo) / KPD) : null
 
   let score
   if      (dDate !== null && dKm !== null) score = Math.min(dDate, dKm)
