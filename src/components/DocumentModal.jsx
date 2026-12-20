@@ -55,8 +55,8 @@ export default function DocumentModal({ doc, onSave, onClose }) {
         <h2>{doc ? 'Редактирай документ' : 'Добави документ'}</h2>
 
         <div className="fg">
-          <label>Тип</label>
-          <select
+          <label htmlFor="documentmodal-f1">Тип</label>
+          <select id="documentmodal-f1"
             className="fi"
             value={form.type}
             onChange={e => set('type', e.target.value)}
@@ -68,8 +68,8 @@ export default function DocumentModal({ doc, onSave, onClose }) {
         </div>
 
         <div className="fg">
-          <label>Наименование</label>
-          <input
+          <label htmlFor="documentmodal-f2">Наименование</label>
+          <input id="documentmodal-f2"
             className="fi"
             type="text"
             value={form.name}
@@ -80,8 +80,8 @@ export default function DocumentModal({ doc, onSave, onClose }) {
         </div>
 
         <div className="fg">
-          <label>Дата на изтичане</label>
-          <input
+          <label htmlFor="documentmodal-f3">Дата на изтичане</label>
+          <input id="documentmodal-f3"
             className="fi"
             type="date"
             value={form.expiryDate}
@@ -90,8 +90,8 @@ export default function DocumentModal({ doc, onSave, onClose }) {
         </div>
 
         <div className="fg">
-          <label>Бележки</label>
-          <textarea
+          <label htmlFor="documentmodal-f4">Бележки</label>
+          <textarea id="documentmodal-f4"
             className="fi"
             rows={3}
             value={form.notes}

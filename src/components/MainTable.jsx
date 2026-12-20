@@ -84,6 +84,7 @@ export default function MainTable({ items, odo, grouped, sortState, onSort, onMa
         </td>
         <td>
           <input
+            aria-label={`Последна смяна, дата — ${item.name}`}
             type="month"
             className="ecell"
             defaultValue={item.lastDate || ''}
@@ -93,6 +94,7 @@ export default function MainTable({ items, odo, grouped, sortState, onSort, onMa
         </td>
         <td>
           <input
+            aria-label={`Последна смяна, км — ${item.name}`}
             type="number"
             className="ecell"
             defaultValue={item.lastKm || ''}
@@ -112,6 +114,7 @@ export default function MainTable({ items, odo, grouped, sortState, onSort, onMa
           <div className="cost-cell">
             <span className="cost-sym">€</span>
             <input
+              aria-label={`Цена — ${item.name}`}
               type="number"
               className="ecell"
               defaultValue={item.cost || ''}
@@ -166,6 +169,7 @@ export default function MainTable({ items, odo, grouped, sortState, onSort, onMa
         <div className="tbl-search">
           <span className="tbl-search-icon">🔍</span>
           <input
+            aria-label="Търсене"
             type="text"
             className="tbl-search-inp"
             placeholder="Търсене…"

@@ -57,58 +57,58 @@ export default function ItemModal({ item, onSave, onClose }) {
         <h2>{item ? 'Редактирай позиция' : 'Добави позиция'}</h2>
 
         <div className="fg">
-          <label>Наименование</label>
-          <input type="text" value={form.name} onChange={e => set('name', e.target.value)}
+          <label htmlFor="itemmodal-f1">Наименование</label>
+          <input id="itemmodal-f1" type="text" value={form.name} onChange={e => set('name', e.target.value)}
             placeholder="напр. Масло + филтри" />
         </div>
 
         <div className="fg">
-          <label>Категория</label>
-          <select value={form.cat || CAT_ORDER[0]} onChange={e => set('cat', e.target.value)}>
+          <label htmlFor="itemmodal-f2">Категория</label>
+          <select id="itemmodal-f2" value={form.cat || CAT_ORDER[0]} onChange={e => set('cat', e.target.value)}>
             {CAT_ORDER.map(c => <option key={c} value={c}>{c}</option>)}
           </select>
         </div>
 
         <div className="frow">
           <div className="fg">
-            <label>Интервал (км)</label>
-            <input type="number" value={form.intervalKm} onChange={e => set('intervalKm', e.target.value)}
+            <label htmlFor="itemmodal-f3">Интервал (км)</label>
+            <input id="itemmodal-f3" type="number" value={form.intervalKm} onChange={e => set('intervalKm', e.target.value)}
               placeholder="10000" />
           </div>
           <div className="fg">
-            <label>Интервал (год.)</label>
-            <input type="number" step="0.5" value={form.intervalYr} onChange={e => set('intervalYr', e.target.value)}
+            <label htmlFor="itemmodal-f4">Интервал (год.)</label>
+            <input id="itemmodal-f4" type="number" step="0.5" value={form.intervalYr} onChange={e => set('intervalYr', e.target.value)}
               placeholder="1" />
           </div>
         </div>
 
         <div className="frow">
           <div className="fg">
-            <label>Последна смяна (м/г)</label>
-            <input type="month" value={form.lastDate} onChange={e => set('lastDate', e.target.value)} />
+            <label htmlFor="itemmodal-f5">Последна смяна (м/г)</label>
+            <input id="itemmodal-f5" type="month" value={form.lastDate} onChange={e => set('lastDate', e.target.value)} />
           </div>
           <div className="fg">
-            <label>Последна смяна (км)</label>
-            <input type="number" value={form.lastKm} onChange={e => set('lastKm', e.target.value)}
+            <label htmlFor="itemmodal-f6">Последна смяна (км)</label>
+            <input id="itemmodal-f6" type="number" value={form.lastKm} onChange={e => set('lastKm', e.target.value)}
               placeholder="450000" />
           </div>
         </div>
 
         <div className="fg">
-          <label>Бележка</label>
-          <input type="text" value={form.note} onChange={e => set('note', e.target.value)}
+          <label htmlFor="itemmodal-f7">Бележка</label>
+          <input id="itemmodal-f7" type="text" value={form.note} onChange={e => set('note', e.target.value)}
             placeholder="незадължително" />
         </div>
 
         <div className="fg">
-          <label>Важност (1–10) — безопасност и последствия</label>
-          <input type="number" min="1" max="10" value={form.importance}
+          <label htmlFor="itemmodal-f8">Важност (1–10) — безопасност и последствия</label>
+          <input id="itemmodal-f8" type="number" min="1" max="10" value={form.importance}
             onChange={e => set('importance', e.target.value)} placeholder="1–10" />
         </div>
 
         <div className="fg">
-          <label>Цена на ремонта/поддръжката (€)</label>
-          <input type="number" min="0" step="0.01" value={form.cost}
+          <label htmlFor="itemmodal-f9">Цена на ремонта/поддръжката (€)</label>
+          <input id="itemmodal-f9" type="number" min="0" step="0.01" value={form.cost}
             onChange={e => set('cost', e.target.value)} placeholder="напр. 150.00" />
         </div>
 

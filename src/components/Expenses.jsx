@@ -143,6 +143,7 @@ export default function Expenses({ items = [], manualExpenses = [], onAddExpense
                       <tr key={e.id} className={e.manual ? 'exp-manual' : undefined}>
                         <td className="exp-date">
                           <input
+                            aria-label="Дата"
                             type="month"
                             className="ecell"
                             defaultValue={e.date}
@@ -152,6 +153,7 @@ export default function Expenses({ items = [], manualExpenses = [], onAddExpense
                         </td>
                         <td className="iname">
                           <input
+                            aria-label="Описание"
                             type="text"
                             className="ecell"
                             defaultValue={e.description}
@@ -162,6 +164,7 @@ export default function Expenses({ items = [], manualExpenses = [], onAddExpense
                         </td>
                         <td className="exp-num">
                           <input
+                            aria-label="Сума в евро"
                             type="number"
                             className="ecell"
                             defaultValue={e.eur}
@@ -197,6 +200,7 @@ export default function Expenses({ items = [], manualExpenses = [], onAddExpense
       {adding ? (
         <div className="exp-add-form">
           <input
+            aria-label="Дата на разхода"
             type="month"
             className="ecell"
             value={form.date}
@@ -204,6 +208,7 @@ export default function Expenses({ items = [], manualExpenses = [], onAddExpense
             style={{ minWidth: '130px' }}
           />
           <input
+            aria-label="Описание на разхода"
             type="text"
             className="ecell"
             placeholder="Описание"
@@ -213,6 +218,7 @@ export default function Expenses({ items = [], manualExpenses = [], onAddExpense
             autoFocus
           />
           <input
+            aria-label="Сума в евро"
             type="number"
             className="ecell"
             placeholder="Сума (€)"
