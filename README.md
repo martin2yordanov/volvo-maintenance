@@ -139,3 +139,22 @@ npm run dev
 | GitHub  | Unlimited private repos | ✓ |
 
 **You will never exceed free limits for personal use.**
+
+## Checks
+
+```bash
+npm run check      # lint + unit tests + build
+```
+
+Smoke check after a deploy:
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" https://volvo-v70.vercel.app/                              # 200
+curl -s -o /dev/null -w "%{http_code}\n" -X POST https://volvo-v70.vercel.app/api/generate \
+  -H 'Content-Type: application/json' -d '{"make":"Volvo","model":"V70","year":2003}'            # 401 (not 200)
+```
+
+`/api/generate` needs `GROQ_API_KEY` on the server and answers only a signed-in user.
+See `CLAUDE.md` for the project rules, `WHAT-IS-LEFT.md` for what remains and
+`security/AUDIT_SUMMARY.md` for the security review. Supabase is legacy: the
+app no longer uses it (see `supabase/migrations/`).
