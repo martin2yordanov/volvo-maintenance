@@ -25,7 +25,8 @@ if (!PUBLISHABLE_KEY) {
   root.render(
     <React.StrictMode>
       <ErrorBoundary>
-        <ClerkProvider publishableKey={PUBLISHABLE_KEY} afterSignOutUrl="/">
+        {/* Without these two Clerk's own „Sign up“ link leaves for a page on Clerk's domain. */}
+        <ClerkProvider publishableKey={PUBLISHABLE_KEY} afterSignOutUrl="/" signInUrl="/" signUpUrl="/?register">
           <App />
         </ClerkProvider>
       </ErrorBoundary>

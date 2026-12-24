@@ -15,8 +15,9 @@ Always in Bulgarian, and briefly.
   with the server's `GROQ_API_KEY`).
 - **Supabase is legacy.** `supabase_schema.sql`, `supabase/migrations/` and the
   `weekly-digest` edge function describe an earlier version; the web app does
-  not talk to Supabase. Because of that the „Напомняния“ switch saves a
-  preference that nothing reads — no email is sent today.
+  not talk to Supabase, and the project there is empty (checked 23.12.2026).
+  The „Напомняния“ switch is gone because nothing sent the emails; the stored
+  `emailReminders` value is still carried along.
 
 ## Structure
 
@@ -24,7 +25,10 @@ Always in Bulgarian, and briefly.
 - `src/lib/data.js` — default schedule and `calcNextDue` (when an item is due).
 - `src/lib/sanitize.js` — repairs everything that comes from outside the page:
   storage, an imported file, a share link, the AI's reply.
-- `src/lib/expenses.js` — expense totals.
+- `src/lib/garage.js` — the list of cars: add, replace, remove, reset, backup.
+- `src/lib/expenses.js` — past expenses of the built-in car, and formatting.
+- `public/privacy.html`, `terms.html`, `delete-account.html` — plain pages, no
+  build step; `cleanUrls` serves them without `.html`.
 - `api/generate.js` — self-contained on purpose (no imports from the repo).
 - `supabase/migrations/` — numbered SQL, applied by hand, never from a build.
 
@@ -81,6 +85,16 @@ free option; if there is none, say so plainly instead of suggesting a purchase.
 - **A share link is public input.** It is `#share=<base64 JSON>` that anyone can
   write; only the four fields the share screen draws survive `sanitizeShare`.
 - **Nothing waits on Clerk or the network without a deadline.**
-- **CSP is report-only** (`vercel.json`). It lists Clerk's development domain,
-  Google Fonts and cdn.simpleicons.org; a production Clerk instance must be
-  added before enforcing.
+- **CSP is report-only** (`vercel.json`). It lists Clerk's development domain and
+  the statistics host; a production Clerk instance must be added before
+  enforcing. Nothing else is loaded from outside: no web fonts, no makers' logos.
+- **A save writes to the car in `activeCarIdRef`, never to an id from a closure.**
+  Adding a second car saved it under the *first* car's id, because the state had
+  not re-rendered yet, and the first car's data was gone. Before another car takes
+  the screen `settleActiveCar()` also cancels the waiting save, or the old rows
+  land under the new id.
+- **The built-in schedule and expenses belong to one car** (`isBuiltInCar`). They
+  used to show for every car and every new account.
+- **Whoever changes what leaves the browser changes `public/privacy.html` in the
+  same commit.** The first screen's text is in both `index.html` and `Intro.jsx`;
+  `publicPages.test.js` compares them.

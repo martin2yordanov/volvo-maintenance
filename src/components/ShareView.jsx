@@ -1,3 +1,4 @@
+import SiteFooter from './SiteFooter.jsx'
 import { calcNextDue } from '../lib/data'
 
 export default function ShareView({ data }) {
@@ -63,6 +64,7 @@ export default function ShareView({ data }) {
       )}
 
       <p className="share-footer">Генерирано от Сервизна книжка · {new Date().toLocaleDateString('bg-BG')}</p>
+      <SiteFooter />
     </div>
   )
 }

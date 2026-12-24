@@ -1,4 +1,4 @@
-# 🚗 Volvo V70 Maintenance App
+# 🚗 Сервизна книжка (car maintenance log)
 
 A car maintenance tracker. Login via **Clerk**, data stored per-user in the browser (localStorage) and mirrored to the Clerk user's metadata. Hosted on **Vercel**, auto-deployed from **GitHub**.
 
@@ -74,10 +74,10 @@ Or directly on GitHub:
 ## 📱 How Login & Data Works
 
 - On first open: you **sign in / sign up** with Clerk (email).
-- New accounts are seeded with the default Volvo V70 maintenance schedule.
+- A new account first names its car; the schedule is generated for it, or it starts empty.
 - Data is saved in the browser (**localStorage**) namespaced per Clerk user id.
 - It's also **mirrored to your Clerk user metadata** so it follows your account to other devices — as long as it fits Clerk's ~8 KB metadata cap. Beyond that, data stays local on each device (the sync dot shows "локално").
-- For a guaranteed backup/transfer: use **↑ Експорт** to save a JSON file, then **↓ Импорт** elsewhere.
+- For a guaranteed backup/transfer: use **↑ Експорт** to save a JSON file with every car, then **↓ Импорт** elsewhere.
 
 > **Note:** Because Clerk metadata is capped at ~8 KB, large datasets (lots of service-log entries, documents, or several cars) won't fully sync across devices. Use Export/Import for those.
 
@@ -152,6 +152,8 @@ Smoke check after a deploy:
 curl -s -o /dev/null -w "%{http_code}\n" https://volvo-v70.vercel.app/                              # 200
 curl -s -o /dev/null -w "%{http_code}\n" -X POST https://volvo-v70.vercel.app/api/generate \
   -H 'Content-Type: application/json' -d '{"make":"Volvo","model":"V70","year":2003}'            # 401 (not 200)
+for p in privacy terms delete-account; do
+  curl -s -o /dev/null -w "$p %{http_code}\n" https://volvo-v70.vercel.app/$p; done             # 200
 ```
 
 `/api/generate` needs `GROQ_API_KEY` on the server and answers only a signed-in user.

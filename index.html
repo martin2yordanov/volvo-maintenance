@@ -3,12 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Volvo V70 D5 — Сервизна книжка и напомняния за поддръжка" />
+    <meta name="description" content="Какво е сменено по колата, кога идва следващото обслужване и колко струва. Безплатна сервизна книжка за всяка кола." />
     <meta name="theme-color" content="#0e0f13" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Volvo V70" />
+    <meta name="apple-mobile-web-app-title" content="Сервизна книжка" />
     <link rel="canonical" href="https://volvo-v70.vercel.app/" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -16,19 +16,51 @@
     <meta property="og:locale" content="bg_BG" />
     <meta property="og:url" content="https://volvo-v70.vercel.app/" />
     <meta property="og:title" content="Сервизна книжка — поддръжка на автомобила" />
-    <meta property="og:description" content="Какво е сменено, кога идва следващото обслужване и колко струва. Сервизна книжка и напомняния за поддръжка." />
+    <meta property="og:description" content="Какво е сменено, кога идва следващото обслужване и колко струва. Безплатна сервизна книжка за всяка кола." />
     <meta property="og:image" content="https://volvo-v70.vercel.app/og.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚗</text></svg>" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
-    <title>Volvo V70 — Сервизна Книжка</title>
+    <title>Сервизна книжка — поддръжка на автомобила</title>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Сервизна книжка",
+        "url": "https://volvo-v70.vercel.app/",
+        "description": "Какво е сменено по колата, кога идва следващото обслужване и колко струва.",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Web",
+        "browserRequirements": "Requires JavaScript",
+        "inLanguage": "bg",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" }
+      }
+    </script>
+    <script defer src="https://mission-control-mocha-zeta.vercel.app/t.js" data-app="volvo-maintenance"></script>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- Shown until the script runs, and to readers that run none. React replaces it.
+         Keep the text the same as src/components/Intro.jsx. -->
+    <div id="root">
+      <main class="auth-screen">
+        <div class="auth-intro">
+          <h1>🔧 Сервизна книжка</h1>
+          <p>Какво е сменено по колата, кога идва следващото обслужване и колко струва.</p>
+          <ul>
+            <li>Таблица за поддръжка според марката, модела и годината</li>
+            <li>Кои смени са просрочени и кои предстоят, по километри и по дата</li>
+            <li>Сервизна история, разходи и срокове на документите</li>
+            <li>Безплатно, за всяка кола</li>
+          </ul>
+        </div>
+        <footer class="site-footer">
+          <a href="/privacy">Поверителност</a>
+          <a href="/terms">Условия</a>
+          <a href="/delete-account">Изтриване на акаунт</a>
+        </footer>
+      </main>
+    </div>
     <noscript>Сервизната книжка има нужда от JavaScript, за да работи.</noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
