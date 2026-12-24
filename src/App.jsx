@@ -6,6 +6,7 @@ import NeedsAttention from './components/NeedsAttention.jsx'
 import ThisYear from './components/ThisYear.jsx'
 import Expenses from './components/Expenses.jsx'
 import ItemModal from './components/ItemModal.jsx'
+import { EXPENSES } from './lib/expenses'
 import Toast from './components/Toast.jsx'
 import StatsRow from './components/StatsRow.jsx'
 import CarSetup from './components/CarSetup.jsx'
@@ -17,31 +18,16 @@ import DocumentVault from './components/DocumentVault.jsx'
 import DocumentModal from './components/DocumentModal.jsx'
 import ShareView from './components/ShareView.jsx'
 import CarGarage from './components/CarGarage.jsx'
-import EmailReminderToggle from './components/EmailReminderToggle.jsx'
-import { decodeShareHash, parseImport, sanitizeItems, sanitizePayload, sanitizeCarInfo, sanitizeServiceLog, sanitizeOdo } from './lib/sanitize'
+import Intro from './components/Intro.jsx'
+import SiteFooter from './components/SiteFooter.jsx'
+import DeleteAccount from './components/DeleteAccount.jsx'
+import { isBuiltInCar, putCar, readBackup, removeCar, resetItems, toBackup } from './lib/garage'
+import { decodeShareHash, sanitizeItems, sanitizePayload, sanitizeCarInfo, sanitizeServiceLog, sanitizeOdo } from './lib/sanitize'
 
 const KMY = 15000
 
 // ─── Local persistence (per Clerk user) ──────────────────────────────────────
 const STORE_PREFIX = 'vm_data_'   // localStorage key prefix, namespaced per user id
-
-// Default first-run payload (v2 garage shape) seeded with the built-in Volvo data
-function seedPayload() {
-  return {
-    version: 2,
-    garage: [{
-      id: 1,
-      carInfo: { make: 'Volvo', model: 'V70', year: 2003 },
-      maintenance: JSON.parse(JSON.stringify(DEFAULTS)),
-      expenses: [],
-      serviceLog: [],
-      documents: [],
-      odo: null,
-    }],
-    activeCarId: 1,
-    emailReminders: { enabled: false, email: '' },
-  }
-}
 
 // Decode a share payload from the URL hash (#share=<base64 utf-8 json>).
 // The link can be written by anyone, so only the fields the share screen
@@ -86,10 +72,14 @@ export default function App() {
   const [carInfo, setCarInfo]       = useState(null)  // { make, model, year }
   const [showSetup, setShowSetup]   = useState(false)
   const [showGarage, setShowGarage]   = useState(false)
-  const [authMode, setAuthMode]       = useState('signIn') // signIn | signUp
+  const [authMode, setAuthMode]       = useState(() => new URLSearchParams(window.location.search).has('register') ? 'signUp' : 'signIn')
   const [activeCarId, setActiveCarId] = useState(1)
+  const [showDelete, setShowDelete]   = useState(false)
+  const [accountDeleted, setAccountDeleted] = useState(false)
+  // Nothing sends these emails yet; the stored choice is only carried along.
   const [emailReminders, setEmailReminders] = useState({ enabled: false, email: '' })
   const saveTimerRef   = useRef(null)
+  const activeCarIdRef = useRef(1)         // the id every save writes to; state is one render behind
   const toastTimerRef  = useRef(null)
   const impRef         = useRef(null)
   const metaOverflowRef   = useRef(false)  // true once Clerk metadata mirror exceeds its size cap
@@ -105,26 +95,25 @@ export default function App() {
       setLoading(false)
       return
     }
+    setAccountDeleted(false)
     loadFromStore(userId)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isLoaded, isSignedIn, userId])
 
   // ─── Load active car data into state ────────────────────────────────────
-  function loadCarIntoState(car, dbOdo) {
-    if (car.carInfo)      setCarInfo(car.carInfo)
-    if (car.maintenance?.length > 0) {
-      setItems(car.maintenance)
-    } else if (!car.carInfo) {
-      setShowSetup(true)
-      return
-    }
-    setOdo(car.odo ?? dbOdo ?? null)
+  function loadCarIntoState(car) {
+    activeCarIdRef.current = car.id
+    setActiveCarId(car.id)
+    setCarInfo(car.carInfo || null)
+    setItems(car.maintenance || [])
+    setOdo(car.odo ?? null)
     manualExpensesRef.current = car.expenses  || []
     setManualExpenses(car.expenses || [])
     serviceLogRef.current     = car.serviceLog || []
     setServiceLog(car.serviceLog || [])
     documentsRef.current      = car.documents  || []
     setDocuments(car.documents || [])
+    setShowSetup(!car.carInfo && !car.maintenance?.length)
   }
 
   // ─── Load the user's data from local storage / Clerk metadata ─────────────
@@ -144,11 +133,8 @@ export default function App() {
         raw = user.unsafeMetadata.maintenance
       }
 
-      // 3. First run for this user — seed with the default Volvo dataset and save it
-      if (!raw) {
-        raw = seedPayload()
-        persist(uid, raw)
-      }
+      // 3. First run for this user — ask which car it is
+      if (!raw) { startEmpty(); return }
 
       hydrate(raw)
     } catch (err) {
@@ -158,6 +144,11 @@ export default function App() {
     } finally {
       setLoading(false)
     }
+  }
+
+  function startEmpty() {
+    garageRef.current = []
+    loadCarIntoState({ id: Date.now() })
   }
 
   // Turn a stored v2 payload into live component state
@@ -186,29 +177,33 @@ export default function App() {
     }
 
     garageRef.current = garage
-    setActiveCarId(activeId)
     setEmailReminders((raw && raw.emailReminders) || { enabled: false, email: '' })
 
     const activeCar = garage.find(c => c.id === activeId) || garage[0]
-    if (activeCar) loadCarIntoState(activeCar, activeCar.odo)
-    else setShowSetup(true)
+    loadCarIntoState(activeCar)
   }
 
   // ─── Persist: localStorage (durable) + best-effort Clerk mirror ───────────
   function persist(uid, payload) {
     if (!uid) return
+    let savedHere = true
     try {
       localStorage.setItem(STORE_PREFIX + uid, JSON.stringify(payload))
     } catch (e) {
+      savedHere = false
       console.error('[persist] localStorage write failed:', e)
+    }
+    const localOnly = () => {
+      setSyncStatus(savedHere ? 'local' : 'error')
+      if (savedHere) setTimeout(() => setSyncStatus('idle'), 1500)
+      else showToast('⚠️ Промяната не е запазена. Свали копие с „Експорт“.')
     }
 
     // Mirror to Clerk so the data follows the account across devices.
     // Clerk caps total user metadata at ~8 KB — once we overflow, stop trying
     // and keep localStorage as the source of truth (shown as "local only").
     if (!user || metaOverflowRef.current) {
-      setSyncStatus('local')
-      setTimeout(() => setSyncStatus('idle'), 1500)
+      localOnly()
       return
     }
     user.update({ unsafeMetadata: { ...user.unsafeMetadata, maintenance: payload } })
@@ -219,37 +214,52 @@ export default function App() {
       .catch(() => {
         // Almost always the size cap — degrade gracefully to local-only.
         metaOverflowRef.current = true
-        setSyncStatus('local')
-        setTimeout(() => setSyncStatus('idle'), 1500)
+        localOnly()
       })
   }
 
   // ─── Save the active car + garage into the store ──────────────────────────
-  async function saveToDb(uid, itemsToSave, odoToSave, expensesToSave, carInfoToSave) {
+  function persistGarage(uid) {
+    persist(uid, {
+      version:     2,
+      garage:      garageRef.current,
+      activeCarId: activeCarIdRef.current,
+      emailReminders,
+    })
+  }
+
+  // The active car as it is on the screen right now
+  function currentCar() {
+    return {
+      id:          activeCarIdRef.current,
+      carInfo,
+      maintenance: items,
+      expenses:    manualExpensesRef.current,
+      serviceLog:  serviceLogRef.current,
+      documents:   documentsRef.current,
+      odo,
+    }
+  }
+
+  // Before another car takes the screen: a save still waiting on its timer holds
+  // this car's rows and would write them under the next car's id.
+  function settleActiveCar() {
+    clearTimeout(saveTimerRef.current)
+    if (garageRef.current.some(c => c.id === activeCarIdRef.current)) {
+      garageRef.current = putCar(garageRef.current, currentCar())
+    }
+  }
+
+  function saveToDb(uid, itemsToSave, odoToSave, expensesToSave) {
     if (!uid) return
     setSyncStatus('saving')
-
-    // Update the active car's slot in garageRef
-    const updatedCar = {
-      id:         activeCarId,
-      carInfo:    carInfoToSave ?? carInfo,
+    garageRef.current = putCar(garageRef.current, {
+      ...currentCar(),
       maintenance: itemsToSave,
-      expenses:   expensesToSave ?? manualExpensesRef.current,
-      serviceLog: serviceLogRef.current,
-      documents:  documentsRef.current,
-      odo:        odoToSave,
-    }
-    const updatedGarage = garageRef.current.map(c => c.id === activeCarId ? updatedCar : c)
-    if (!updatedGarage.find(c => c.id === activeCarId)) updatedGarage.push(updatedCar)
-    garageRef.current = updatedGarage
-
-    const itemsPayload = {
-      version:        2,
-      garage:         updatedGarage,
-      activeCarId:    activeCarId,
-      emailReminders: emailReminders,
-    }
-    persist(uid, itemsPayload)
+      odo:         odoToSave,
+      expenses:    expensesToSave ?? manualExpensesRef.current,
+    })
+    persistGarage(uid)
   }
 
   // Debounced save — uid passed explicitly so the timeout closure never goes stale
@@ -259,12 +269,6 @@ export default function App() {
       saveToDb(uid, newItems, newOdo)
     }, 800)
   }
-
-  // Manual save — useCallback guarantees userId/items/odo are always current
-  const doSave = useCallback(() => {
-    clearTimeout(saveTimerRef.current)
-    saveToDb(userId, items, odo)
-  }, [userId, items, odo])
 
   // ─── Item mutations ──────────────────────────────────────────────────────
   function updateItems(newItems) {
@@ -391,7 +395,7 @@ export default function App() {
     const updated = [entry, ...serviceLogRef.current]
     serviceLogRef.current = updated
     setServiceLog(updated)
-    saveToDb(userId, items, odo, manualExpensesRef.current, carInfo)
+    saveToDb(userId, items, odo)
     showToast('✓ Записът е добавен')
   }
 
@@ -399,7 +403,7 @@ export default function App() {
     const updated = serviceLogRef.current.map(e => e.id === editServiceEntry.id ? { ...e, ...data } : e)
     serviceLogRef.current = updated
     setServiceLog(updated)
-    saveToDb(userId, items, odo, manualExpensesRef.current, carInfo)
+    saveToDb(userId, items, odo)
     showToast('Записът е обновен')
   }
 
@@ -408,16 +412,19 @@ export default function App() {
     const updated = serviceLogRef.current.filter(e => e.id !== id)
     serviceLogRef.current = updated
     setServiceLog(updated)
-    saveToDb(userId, items, odo, manualExpensesRef.current, carInfo)
+    saveToDb(userId, items, odo)
     showToast('Записът е изтрит')
   }
 
   function doReset() {
-    if (!confirm('Връщане към началните данни. Продължи?')) return
-    const defaults = JSON.parse(JSON.stringify(DEFAULTS))
+    if (!confirm('Въведените дати, километри и цени за тази кола ще се изтрият. Сервизната история и документите остават. Продължаваш ли?')) return
+    const fresh = resetItems(activeCarId, carInfo, items)
     setSortState({ col: null, dir: 1 })
-    updateItems(defaults)
+    setItems(fresh)
     setOdo(null)
+    // One save with both values: a second one through the same timer would win
+    // and bring the old mileage back.
+    scheduleSave(userId, fresh, null)
     showToast('Данните са нулирани')
   }
 
@@ -427,7 +434,7 @@ export default function App() {
     const updated = [...documentsRef.current, doc]
     documentsRef.current = updated
     setDocuments(updated)
-    saveToDb(userId, items, odo, manualExpensesRef.current, carInfo)
+    saveToDb(userId, items, odo)
     showToast('✓ Документът е добавен')
   }
 
@@ -435,7 +442,7 @@ export default function App() {
     const updated = documentsRef.current.map(d => d.id === editDoc.id ? { ...d, ...data } : d)
     documentsRef.current = updated
     setDocuments(updated)
-    saveToDb(userId, items, odo, manualExpensesRef.current, carInfo)
+    saveToDb(userId, items, odo)
     showToast('Документът е обновен')
   }
 
@@ -444,7 +451,7 @@ export default function App() {
     const updated = documentsRef.current.filter(d => d.id !== id)
     documentsRef.current = updated
     setDocuments(updated)
-    saveToDb(userId, items, odo, manualExpensesRef.current, carInfo)
+    saveToDb(userId, items, odo)
     showToast('Документът е изтрит')
   }
 
@@ -470,12 +477,13 @@ export default function App() {
 
   // ─── Import / Export ─────────────────────────────────────────────────────
   function doExport() {
-    const blob = new Blob([JSON.stringify({ items, odo }, null, 2)], { type: 'application/json' })
+    const blob = new Blob([JSON.stringify(toBackup({ garage: putCar(garageRef.current, currentCar()), activeCarId, emailReminders }), null, 2)], { type: 'application/json' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
-    a.download = 'volvo_maintenance.json'
+    a.download = `servizna-knizhka-${new Date().toISOString().slice(0, 10)}.json`
     a.click()
-    showToast('Данните са експортирани')
+    setTimeout(() => URL.revokeObjectURL(a.href), 60_000)
+    showToast('✓ Свалено е копие на всички автомобили')
   }
 
   function doImport(e) {
@@ -486,8 +494,19 @@ export default function App() {
       try {
         // Only well-formed rows come in; a file of the wrong shape is refused
         // instead of being saved and breaking the table.
-        const { items: arr, odo: newOdo } = parseImport(ev.target.result)
+        const { payload, items: arr, odo: newOdo } = readBackup(ev.target.result)
+        if (payload) {
+          const n = payload.garage.length
+          if (!confirm(`Копието съдържа ${n} ${n === 1 ? 'автомобил' : 'автомобила'} и ще замени всичко, което е сега в книжката. Продължаваш ли?`)) return
+          clearTimeout(saveTimerRef.current)
+          hydrate(payload)
+          persist(userId, payload)
+          showToast('✓ Копието е възстановено')
+          return
+        }
         if (!arr.length) { alert('Файлът не съдържа данни.'); return }
+        if (!confirm(`Таблицата на тази кола ще бъде заменена с ${arr.length} позиции от файла. Продължаваш ли?`)) return
+        setShowSetup(false)
         setItems(arr)
         if (newOdo) setOdo(newOdo)
         scheduleSave(userId, arr, newOdo || odo)
@@ -620,22 +639,12 @@ export default function App() {
   // ─── Garage CRUD ─────────────────────────────────────────────────────────
   function switchCar(id) {
     const car = garageRef.current.find(c => c.id === id)
-    if (!car) return
-    // Save current state into garageRef before switching
-    const current = {
-      id:         activeCarId,
-      carInfo,
-      maintenance: items,
-      expenses:   manualExpensesRef.current,
-      serviceLog: serviceLogRef.current,
-      documents:  documentsRef.current,
-      odo,
-    }
-    garageRef.current = garageRef.current.map(c => c.id === activeCarId ? current : c)
-    setActiveCarId(id)
-    loadCarIntoState(car, null)
     setShowGarage(false)
-    showToast(`Switched to ${car.carInfo?.make || 'car'}`)
+    if (!car || id === activeCarIdRef.current) return
+    settleActiveCar()
+    loadCarIntoState(car)
+    persistGarage(userId)
+    showToast(`Отворен е ${car.carInfo ? `${car.carInfo.make} ${car.carInfo.model}` : 'другият автомобил'}`)
   }
 
   function addCarToGarage() {
@@ -643,71 +652,41 @@ export default function App() {
     setShowSetup(true)
   }
 
-  function handleCarGeneratedMulti(newItems, newCarInfo) {
-    const newId = Date.now()
-    const newCar = {
-      id:         newId,
-      carInfo:    newCarInfo,
-      maintenance: newItems,
-      expenses:   [],
-      serviceLog: [],
-      documents:  [],
-      odo:        null,
-    }
-    garageRef.current = [...garageRef.current, newCar]
-    setActiveCarId(newId)
-    setCarInfo(newCarInfo)
-    setItems(newItems)
-    setOdo(null)
-    manualExpensesRef.current = []
-    setManualExpenses([])
-    serviceLogRef.current = []
-    setServiceLog([])
-    documentsRef.current = []
-    setDocuments([])
-    setShowSetup(false)
-    saveToDb(userId, newItems, null, [], newCarInfo)
-    showToast(`✓ ${newCarInfo.make} ${newCarInfo.model} добавен`)
-  }
-
   function deleteCarFromGarage(id) {
-    if (garageRef.current.length <= 1) { showToast('Не може да изтриеш последния автомобил'); return }
-    if (!confirm('Изтрий този автомобил и всички негови данни?')) return
-    const updated = garageRef.current.filter(c => c.id !== id)
-    garageRef.current = updated
-    if (id === activeCarId) {
-      const first = updated[0]
-      setActiveCarId(first.id)
-      loadCarIntoState(first, null)
-    }
-    saveToDb(userId, items, odo, manualExpensesRef.current, carInfo)
+    if (garageRef.current.length <= 1) { showToast('Последният автомобил не може да се изтрие'); return }
+    if (!confirm('Да изтрия ли този автомобил и всичките му данни?')) return
+    settleActiveCar()
+    const before = activeCarIdRef.current
+    const { garage, activeId } = removeCar(garageRef.current, before, id)
+    garageRef.current = garage
+    if (activeId !== before) loadCarIntoState(garage.find(c => c.id === activeId))
+    persistGarage(userId)
     showToast('Автомобилът е изтрит')
   }
 
-  function saveEmailReminders(prefs) {
-    setEmailReminders(prefs)
-    const payload = {
-      version:        2,
-      garage:         garageRef.current,
-      activeCarId,
-      emailReminders: prefs,
+  // A new car is always added beside the others; nothing already in the garage
+  // is replaced by it.
+  function handleCarGenerated(rawItems, newCarInfo) {
+    settleActiveCar()
+    const car = {
+      id: Date.now(), carInfo: newCarInfo, maintenance: sanitizeItems(rawItems),
+      expenses: [], serviceLog: [], documents: [], odo: null,
     }
-    persist(userId, payload)
-    showToast('✓ Настройките са запазени')
+    garageRef.current = putCar(garageRef.current, car)
+    loadCarIntoState(car)
+    setShowSetup(false) // also when the new table is an empty one
+    persistGarage(userId)
+    showToast(`✓ ${newCarInfo.make} ${newCarInfo.model} е добавен`)
   }
 
-  function handleCarGenerated(rawItems, newCarInfo) {
-    const newItems = sanitizeItems(rawItems)
-    if (!newItems.length) { showToast('⚠️ Неуспешно генериране. Опитай отново.'); return }
-    if (garageRef.current.length > 0 && garageRef.current.some(c => c.id !== activeCarId || c.carInfo)) {
-      handleCarGeneratedMulti(newItems, newCarInfo)
-    } else {
-      setCarInfo(newCarInfo)
-      setItems(newItems)
-      setShowSetup(false)
-      saveToDb(userId, newItems, odo, manualExpensesRef.current, newCarInfo)
-      showToast(`✓ Генерирана таблица за ${newCarInfo.make} ${newCarInfo.model}`)
-    }
+  // ─── Account deletion ────────────────────────────────────────────────────
+  // Runs after the sign-in service has confirmed: what is left is this browser.
+  function forgetAccount(uid) {
+    clearTimeout(saveTimerRef.current)
+    localStorage.removeItem(STORE_PREFIX + uid)
+    garageRef.current = []
+    setShowDelete(false)
+    setAccountDeleted(true)
   }
 
   // ─── Share view (public, no login required) ────────────────────────────────
@@ -728,15 +707,11 @@ export default function App() {
   // ─── Sign-in gate ───────────────────────────────────────────────────────────
   if (!isSignedIn) {
     return (
-      <div className="auth-screen">
-        <div className="auth-intro">
-          <h1>🔧 Сервизна книжка</h1>
-          <p>
-            {authMode === 'signIn'
-              ? 'Влез в профила си, за да видиш и управляваш поддръжката на автомобила си.'
-              : 'Създай профил, за да започнеш да следиш поддръжката на автомобила си.'}
-          </p>
-        </div>
+      <main className="auth-screen">
+        {accountDeleted && (
+          <p className="auth-notice" role="status">Акаунтът и данните ти са изтрити.</p>
+        )}
+        <Intro />
         {authMode === 'signIn'
           ? <SignIn routing="hash" />
           : <SignUp routing="hash" />}
@@ -746,7 +721,8 @@ export default function App() {
         >
           {authMode === 'signIn' ? 'Нямаш профил? Регистрирай се' : 'Вече имаш профил? Влез'}
         </button>
-      </div>
+        <SiteFooter />
+      </main>
     )
   }
 
@@ -761,8 +737,20 @@ export default function App() {
   }
 
   // ─── First-run setup screen ───────────────────────────────────────────────
-  if (showSetup && !carInfo) {
-    return <CarSetup onGenerated={handleCarGenerated} existingCarInfo={null} />
+  if (showSetup && !carInfo && items.length === 0) {
+    return (
+      <CarSetup onGenerated={handleCarGenerated}>
+        <div className="setup-account">
+          <button className="btn btn-ghost btn-sm" onClick={() => impRef.current?.click()}>Имам копие от „Експорт“</button>
+          <input ref={impRef} type="file" accept=".json" onChange={doImport} hidden />
+          <UserButton />
+        </div>
+        <SiteFooter onDeleteAccount={() => setShowDelete(true)} />
+        {showDelete && (
+          <DeleteAccount onExport={doExport} onDeleted={forgetAccount} onClose={() => setShowDelete(false)} />
+        )}
+      </CarSetup>
+    )
   }
 
   // ─── Render ───────────────────────────────────────────────────────────────
@@ -779,7 +767,9 @@ export default function App() {
               <h1>
                 {carInfo ? `${carInfo.make} ${carInfo.model} · ${carInfo.year}` : 'Моят автомобил'}
               </h1>
-              <span className="car-setup-link" onClick={() => setShowSetup(true)}>Смени автомобил</span>
+              <button type="button" className="car-setup-link" onClick={() => setShowGarage(true)}>
+                Моят гараж{garageRef.current.length > 1 ? ` (${garageRef.current.length})` : ''}
+              </button>
             </div>
           </div>
           <div className="hdr-btns">
@@ -794,15 +784,9 @@ export default function App() {
               <span className={`sync-dot sync-dot-${syncStatus}`} title={syncLabel}/>
             )}
 
-            <EmailReminderToggle
-              enabled={emailReminders.enabled}
-              email={emailReminders.email}
-              onSave={saveEmailReminders}
-            />
-
             {/* ── Theme switcher ── */}
             <div className="theme-switcher">
-              <button className="theme-btn" onClick={() => setThemeOpen(o => !o)} title="Смени тема">
+              <button className="theme-btn" onClick={() => setThemeOpen(o => !o)} title="Смени тема" aria-expanded={themeOpen}>
                 🎨 {THEMES.find(t => t.id === theme)?.label}
               </button>
               {themeOpen && (
@@ -810,14 +794,16 @@ export default function App() {
                   <div style={{ position:'fixed', inset:0, zIndex:299 }} onClick={() => setThemeOpen(false)} />
                   <div className="theme-menu">
                     {THEMES.map(t => (
-                      <div
+                      <button
+                        type="button"
                         key={t.id}
+                        aria-pressed={theme === t.id}
                         className={`theme-opt${theme === t.id ? ' active' : ''}`}
                         onClick={() => switchTheme(t.id)}
                       >
                         <span className="theme-swatch" style={{ background: t.swatch, borderColor: t.border }} />
                         {t.label}
-                      </div>
+                      </button>
                     ))}
                   </div>
                 </>
@@ -857,7 +843,7 @@ export default function App() {
       </header>
 
       {/* ── Content ────────────────────────────────────────────────────────── */}
-      <div className="content">
+      <main className="content">
 
         {/* Return-user banner */}
         {returnBanner && (
@@ -865,7 +851,7 @@ export default function App() {
             <span>👋 Добре дошъл обратно! Имаш <strong>{urgentCount}</strong> позиц{urgentCount === 1 ? 'ия' : 'ии'}, които изискват внимание.</span>
             <div className="retention-banner-actions">
               <button className="btn btn-pri btn-sm" onClick={() => { switchTab('attn'); setReturnBanner(false) }}>Виж</button>
-              <button className="retention-banner-close" onClick={() => setReturnBanner(false)}>✕</button>
+              <button className="retention-banner-close" aria-label="Затвори" onClick={() => setReturnBanner(false)}>✕</button>
             </div>
           </div>
         )}
@@ -875,8 +861,8 @@ export default function App() {
           <div className="retention-banner retention-banner-red">
             <span>🔴 <strong>{overdueCount}</strong> позиц{overdueCount === 1 ? 'ия е просрочена' : 'ии са просрочени'} — необходимо е спешно обслужване.</span>
             <div className="retention-banner-actions">
-              <button className="btn btn-sm" style={{background:'#fff',color:'var(--red)'}} onClick={() => switchTab('attn')}>Виж</button>
-              <button className="retention-banner-close" onClick={() => { setUrgentBannerDismissed(true); sessionStorage.setItem('bannerDismissed','1') }}>✕</button>
+              <button className="btn btn-sm" style={{background:'#fff',color:'#b3261e'}} onClick={() => switchTab('attn')}>Виж</button>
+              <button className="retention-banner-close" aria-label="Затвори" onClick={() => { setUrgentBannerDismissed(true); sessionStorage.setItem('bannerDismissed','1') }}>✕</button>
             </div>
           </div>
         )}
@@ -957,7 +943,7 @@ export default function App() {
         )}
 
         {activeTab === 'exp' && (
-          <Expenses items={items} manualExpenses={manualExpenses} onAddExpense={addExpense} onDeleteExpense={deleteExpense} onUpdateField={updateExpenseField} />
+          <Expenses history={isBuiltInCar(activeCarId, carInfo) ? EXPENSES : []} items={items} manualExpenses={manualExpenses} onAddExpense={addExpense} onDeleteExpense={deleteExpense} onUpdateField={updateExpenseField} />
         )}
 
         {activeTab === 'slog' && (
@@ -979,7 +965,8 @@ export default function App() {
             onDelete={deleteDoc}
           />
         )}
-      </div>
+        <SiteFooter onDeleteAccount={() => setShowDelete(true)} />
+      </main>
 
       {/* ── Modal ──────────────────────────────────────────────────────────── */}
       {modalOpen && (
@@ -1021,13 +1008,28 @@ export default function App() {
       {/* ── Toast ──────────────────────────────────────────────────────────── */}
       <Toast msg={toast.msg} on={toast.on} />
 
-      {/* ── Change car modal ───────────────────────────────────────────────── */}
-      {showSetup && carInfo && (
+      {/* ── Add car modal ───────────────────────────────────────────────── */}
+      {showSetup && (
         <CarSetup
+          isModal
           onGenerated={handleCarGenerated}
-          existingCarInfo={carInfo}
           onClose={() => setShowSetup(false)}
         />
+      )}
+
+      {showGarage && (
+        <CarGarage
+          garage={garageRef.current}
+          activeCarId={activeCarId}
+          onSwitch={switchCar}
+          onAdd={addCarToGarage}
+          onDelete={deleteCarFromGarage}
+          onClose={() => setShowGarage(false)}
+        />
+      )}
+
+      {showDelete && (
+        <DeleteAccount onExport={doExport} onDeleted={forgetAccount} onClose={() => setShowDelete(false)} />
       )}
 
       {/* ── Print Report ───────────────────────────────────────────────────── */}

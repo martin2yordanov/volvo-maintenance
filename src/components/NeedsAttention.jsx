@@ -76,8 +76,8 @@ export default function NeedsAttention({ items, odo, onMark }) {
                         {metaParts.map((p, i) => (
                           <span key={i} className="attn-meta-pill">{p}</span>
                         ))}
-                        <span className="attn-meta-pill" style={{ color: impColor, fontWeight: 800 }}>
-                          ⚡ {impText}
+                        <span className="attn-meta-pill" style={{ fontWeight: 800 }}>
+                          <span aria-hidden="true" style={{ color: impColor }}>●</span> {impText}
                         </span>
                       </div>
                     </div>

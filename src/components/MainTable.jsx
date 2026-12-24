@@ -24,8 +24,8 @@ function StatusBadge({ status }) {
 function ImportanceBadge({ n }) {
   const { color, text } = importanceBadge(n)
   return (
-    <span style={{ fontFamily:'var(--fm)', fontSize:'.85rem', fontWeight:800, color }}>
-      {text}
+    <span style={{ fontFamily:'var(--fm)', fontSize:'.85rem', fontWeight:800, whiteSpace:'nowrap' }}>
+      <span aria-hidden="true" style={{ color }}>●</span> {text}
     </span>
   )
 }
@@ -203,7 +203,7 @@ export default function MainTable({ items, odo, grouped, sortState, onSort, onMa
       </div>
       <button className="add-btn" onClick={onAdd}>＋ Добави нова позиция</button>
       <div className="src">
-        ℹ Интервалите са базирани на официалното сервизно ръководство Volvo и препоръките на производителя за D5 двигатели.
+        ℹ Интервалите са ориентир. Важи това, което пише в сервизната книжка на твоята кола.
       </div>
     </div>
   )

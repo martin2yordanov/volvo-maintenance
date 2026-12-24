@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { EXPENSES, fmtExpDate, fmtMoney } from '../lib/expenses'
+import { fmtExpDate, fmtMoney } from '../lib/expenses'
 
 const R = 1.95583
 
@@ -17,7 +17,7 @@ function sortEntries(entries, { col, dir }) {
   })
 }
 
-export default function Expenses({ items = [], manualExpenses = [], onAddExpense, onDeleteExpense, onUpdateField }) {
+export default function Expenses({ history = [], items = [], manualExpenses = [], onAddExpense, onDeleteExpense, onUpdateField }) {
   const [adding, setAdding] = useState(false)
   const [form, setForm] = useState({ date: '', description: '', eur: '' })
   const [yearSort, setYearSort] = useState({})   // { [year]: { col, dir } }
@@ -72,7 +72,7 @@ export default function Expenses({ items = [], manualExpenses = [], onAddExpense
   }
 
   const allExpenses = [
-    ...EXPENSES.filter(e => !deletedIds.has(e.id)).map(applyOverrides),
+    ...history.filter(e => !deletedIds.has(e.id)).map(applyOverrides),
     ...itemEntries.map(applyOverrides),
     ...activeManual,
   ]
