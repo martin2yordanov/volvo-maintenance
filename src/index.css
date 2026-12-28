@@ -321,9 +321,11 @@ body {
 .auth-intro ul { list-style: none; margin: 1rem auto 0; display: grid; gap: .4rem; text-align: left; color: var(--txt2); font-size: .9rem; line-height: 1.5; }
 .auth-intro li::before { content: '✓ '; color: var(--acc); font-weight: 700; }
 /* Clerk's form arrives last. Its room is kept from the start, or the page jumps. */
-.auth-form { min-height: 547px; display: flex; flex-direction: column; align-items: center; gap: 2rem; }
+.auth-form { width: 100%; min-height: 547px; display: flex; flex-direction: column; align-items: center; gap: 2rem; }
 .auth-form > .spinner { margin-top: 4rem; }
-.auth-toggle { margin-top: .5rem; }
+.auth-late { margin-top: 3rem; text-align: center; color: var(--txt2); display: grid; gap: 1rem; justify-items: center; }
+.auth-toggle { margin-top: auto; }
+.auth-late .btn { min-height: 44px; padding-inline: 1.4rem; }
 .auth-notice { background: var(--surf); border: 1px solid var(--bord2); border-radius: var(--r); padding: .8rem 1.1rem; color: var(--txt); font-size: .9rem; }
 
 /* ── Footer on every screen ───────────────────────────────────────────── */

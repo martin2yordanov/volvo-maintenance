@@ -19,6 +19,7 @@ import DocumentModal from './components/DocumentModal.jsx'
 import ShareView from './components/ShareView.jsx'
 import CarGarage from './components/CarGarage.jsx'
 import Intro from './components/Intro.jsx'
+import SignInWait from './components/SignInWait.jsx'
 import SiteFooter from './components/SiteFooter.jsx'
 import DeleteAccount from './components/DeleteAccount.jsx'
 import { isBuiltInCar, putCar, readBackup, removeCar, resetItems, toBackup } from './lib/garage'
@@ -699,7 +700,7 @@ export default function App() {
     return (
       <main className="auth-screen">
         <Intro />
-        <div className="auth-form"><div className="spinner" /></div>
+        <div className="auth-form"><SignInWait /></div>
         <SiteFooter />
       </main>
     )
@@ -715,8 +716,8 @@ export default function App() {
         <Intro />
         <div className="auth-form">
         {authMode === 'signIn'
-          ? <SignIn routing="hash" fallback={<div className="spinner" />} />
-          : <SignUp routing="hash" fallback={<div className="spinner" />} />}
+          ? <SignIn routing="hash" fallback={<SignInWait />} />
+          : <SignUp routing="hash" fallback={<SignInWait />} />}
         <button
           className="btn btn-ghost btn-sm auth-toggle"
           onClick={() => setAuthMode(m => m === 'signIn' ? 'signUp' : 'signIn')}
