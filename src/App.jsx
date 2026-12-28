@@ -19,6 +19,7 @@ import DocumentModal from './components/DocumentModal.jsx'
 import ShareView from './components/ShareView.jsx'
 import CarGarage from './components/CarGarage.jsx'
 import Intro from './components/Intro.jsx'
+import SignInWait from './components/SignInWait.jsx'
 import SiteFooter from './components/SiteFooter.jsx'
 import DeleteAccount from './components/DeleteAccount.jsx'
 import { isBuiltInCar, putCar, readBackup, removeCar, resetItems, toBackup } from './lib/garage'
@@ -694,13 +695,14 @@ export default function App() {
     return <ShareView data={shareData} />
   }
 
-  // ─── Wait for Clerk to initialise ───────────────────────────────────────────
+  // ─── Wait for Clerk: the page index.html already shows, so nothing blinks or jumps ───────────────────────────────────────────
   if (!isLoaded) {
     return (
-      <div className="loading-screen">
-        <div className="spinner" />
-        <span>Зареждане…</span>
-      </div>
+      <main className="auth-screen">
+        <Intro />
+        <div className="auth-form"><SignInWait /></div>
+        <SiteFooter />
+      </main>
     )
   }
 
@@ -712,15 +714,17 @@ export default function App() {
           <p className="auth-notice" role="status">Акаунтът и данните ти са изтрити.</p>
         )}
         <Intro />
+        <div className="auth-form">
         {authMode === 'signIn'
-          ? <SignIn routing="hash" />
-          : <SignUp routing="hash" />}
+          ? <SignIn routing="hash" fallback={<SignInWait />} />
+          : <SignUp routing="hash" fallback={<SignInWait />} />}
         <button
           className="btn btn-ghost btn-sm auth-toggle"
           onClick={() => setAuthMode(m => m === 'signIn' ? 'signUp' : 'signIn')}
         >
           {authMode === 'signIn' ? 'Нямаш профил? Регистрирай се' : 'Вече имаш профил? Влез'}
         </button>
+        </div>
         <SiteFooter />
       </main>
     )
