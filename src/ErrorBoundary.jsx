@@ -1,4 +1,5 @@
 import { Component } from 'react'
+import { reportError } from './lib/reportError.js'
 
 // Without this, one error thrown while drawing any screen unmounts the whole
 // app and leaves a blank page with nothing to press.
@@ -13,6 +14,7 @@ export default class ErrorBoundary extends Component {
   }
 
   componentDidCatch(error, info) {
+    reportError(error)
     console.error('[error-boundary]', error, info?.componentStack)
   }
 
