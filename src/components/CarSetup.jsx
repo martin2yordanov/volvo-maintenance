@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useAuth } from '@clerk/clerk-react'
+import { useAuth } from '@clerk/react'
 
 // Nothing waits on the sign-in service or the network without a deadline:
 // a request that never settles leaves the button spinning for ever.

@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { useReverification, useUser } from '@clerk/clerk-react'
-import { isReverificationCancelledError } from '@clerk/clerk-react/errors'
+import { useReverification, useUser } from '@clerk/react'
+import { isReverificationCancelledError } from '@clerk/react/errors'
 
 // Deletes the Clerk user, and with it the copy of the data kept in the profile.
 // Only then is this browser cleared: the other way round, a refusal from the

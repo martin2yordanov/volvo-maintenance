@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { useUser, SignIn, SignUp, UserButton } from '@clerk/clerk-react'
+import { useUser, SignIn, SignUp, UserButton } from '@clerk/react'
 import { DEFAULTS, CAT_ORDER, CAT_ICON, calcNextDue, STATUS_ORDER, defaultCmp, importanceBadge } from './lib/data'
 import MainTable from './components/MainTable.jsx'
 import NeedsAttention from './components/NeedsAttention.jsx'
@@ -819,7 +819,7 @@ export default function App() {
             {user?.primaryEmailAddress && (
               <span className="sync-info" title="Влязъл си с този имейл">☁ {user.primaryEmailAddress.emailAddress}</span>
             )}
-            <UserButton afterSignOutUrl="/" />
+            <UserButton />
           </div>
         </div>
 

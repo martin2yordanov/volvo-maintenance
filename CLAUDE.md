@@ -7,7 +7,8 @@ Always in Bulgarian, and briefly.
 ## Stack
 
 - Vite + React 18 SPA, plain JavaScript. Hosted on Vercel: https://volvo-v70.vercel.app
-- Sign-in: Clerk (`@clerk/clerk-react`).
+- Sign-in: Clerk (`@clerk/react` 6). Keep the major current: Clerk
+  instances created since 12 November 2026 refuse sign-ins from an older ClerkJS.
 - **Data lives in the browser** (`localStorage`, key `vm_data_<user id>`) and is
   mirrored to the Clerk user's `unsafeMetadata` while it fits Clerk's ~8 KB cap.
   There is no database behind the app.
