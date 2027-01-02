@@ -30,6 +30,8 @@ Always in Bulgarian, and briefly.
 - `src/lib/expenses.js` — past expenses of the built-in car, and formatting.
 - `public/privacy.html`, `terms.html`, `delete-account.html` — plain pages, no
   build step; `cleanUrls` serves them without `.html`.
+- `public/about.html` + `public/landing/` — the page to show people: press a part of the
+  car and it is ticked in the list. Plain JS, no build step; Rubik is served from there.
 - `api/generate.js` — self-contained on purpose (no imports from the repo).
 - `supabase/migrations/` — numbered SQL, applied by hand, never from a build.
 
@@ -88,7 +90,7 @@ free option; if there is none, say so plainly instead of suggesting a purchase.
 - **Nothing waits on Clerk or the network without a deadline.**
 - **CSP is report-only** (`vercel.json`). It lists Clerk's development domain and
   the statistics host; a production Clerk instance must be added before
-  enforcing. Nothing else is loaded from outside: no web fonts, no makers' logos.
+  enforcing. Nothing else is loaded from outside: no fonts from other hosts, no makers' logos.
 - **A save writes to the car in `activeCarIdRef`, never to an id from a closure.**
   Adding a second car saved it under the *first* car's id, because the state had
   not re-rendered yet, and the first car's data was gone. Before another car takes

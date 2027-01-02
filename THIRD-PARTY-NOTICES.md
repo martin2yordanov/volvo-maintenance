@@ -511,3 +511,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Font on the /about page
+
+Rubik (`public/landing/rubik-*.woff2`), SIL Open Font License 1.1. The text is in `public/landing/rubik-OFL.txt`. The drawings there were made for the page.

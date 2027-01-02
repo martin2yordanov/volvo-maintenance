@@ -320,6 +320,7 @@ body {
 .auth-intro p { color: var(--txt3); font-size: .94rem; margin: 0; line-height: 1.6; }
 .auth-intro ul { list-style: none; margin: 1rem auto 0; display: grid; gap: .4rem; text-align: left; color: var(--txt2); font-size: .9rem; line-height: 1.5; }
 .auth-intro li::before { content: '✓ '; color: var(--acc); font-weight: 700; }
+.auth-intro a { display: inline-flex; align-items: center; min-height: 44px; margin-top: .6rem; color: var(--acc); font-weight: 600; text-underline-offset: 3px; }
 /* Clerk's form arrives last. Its room is kept from the start, or the page jumps. */
 .auth-form { width: 100%; min-height: 547px; display: flex; flex-direction: column; align-items: center; gap: 2rem; }
 .auth-form > .spinner { margin-top: 4rem; }

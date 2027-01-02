@@ -34,7 +34,7 @@
       }
     },
     {
-      "src": "^/(privacy|terms|delete-account)(?:\\.html|/)$",
+      "src": "^/(about|privacy|terms|delete-account)(?:\\.html|/)$",
       "status": 308,
       "headers": {
         "Location": "/$1"
@@ -51,7 +51,7 @@
       "handle": "filesystem"
     },
     {
-      "src": "^/(privacy|terms|delete-account)$",
+      "src": "^/(about|privacy|terms|delete-account)$",
       "dest": "/$1.html"
     },
     {

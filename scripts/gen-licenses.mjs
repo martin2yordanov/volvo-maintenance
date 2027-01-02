@@ -40,6 +40,7 @@ for (const r of unique) {
   if (r.repo) out += `${r.repo}\n\n`
   out += r.text ? '```\n' + r.text.replace(/```/g, "'''") + '\n```\n' : '_No licence file in the package; see the licence name above._\n'
 }
+out += '\n## Font on the /about page\n\nRubik (`public/landing/rubik-*.woff2`), SIL Open Font License 1.1. The text is in `public/landing/rubik-OFL.txt`. The drawings there were made for the page.\n'
 writeFileSync('THIRD-PARTY-NOTICES.md', out)
 
 const copyleft = unique.filter((r) => /\b(A?GPL|LGPL)\b/i.test(r.licence) && !/\bOR\b/i.test(r.licence))

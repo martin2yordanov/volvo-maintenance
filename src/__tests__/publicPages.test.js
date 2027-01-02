@@ -11,7 +11,7 @@ const hosts = html => [...html.matchAll(/(?:src|href)="(https:\/\/[^/"]+)[^"]*"[
 
 describe('public pages', () => {
   it('links from the first screen lead to pages that exist', () => {
-    for (const slug of ['privacy', 'terms', 'delete-account']) {
+    for (const slug of ['about', 'privacy', 'terms', 'delete-account']) {
       expect(index).toContain(`href="/${slug}"`)
       expect(existsSync(`public/${slug}.html`)).toBe(true)
       expect(read('public/sitemap.xml')).toContain(`/${slug}</loc>`)
